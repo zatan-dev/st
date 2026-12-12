@@ -1,430 +1,423 @@
 <!DOCTYPE html>
 <!--
-╔══════════════════════════════════════════════════════════════╗
-║                                                              ║
-║       ███████╗ █████╗ ████████╗ █████╗ ███╗   ██╗            ║
-║       ╚══███╔╝██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║            ║
-║         ███╔╝ ███████║   ██║   ███████║██╔██╗ ██║            ║
-║        ███╔╝  ██╔══██║   ██║   ██╔══██║██║╚██╗██║            ║
-║       ███████╗██║  ██║   ██║   ██║  ██║██║ ╚████║            ║
-║       ╚══════╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝            ║
-║                                                              ║
-║       SK Ulsan Weekday Lunch Viewer  |  Crafted by zatan     ║
-║       https://massmail.sk.com/menu/Print?rcode=no2           ║
-║                                                              ║
-╚══════════════════════════════════════════════════════════════╝
+SK Ulsan Weekday Lunch Viewer   
+Crafted by zatan    
+https://massmail.sk.com/menu/Print?rcode=no2
+Dsinge by https://codepen.io/ValentinBossens
 -->
 <html lang="ko">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SK 울산 평일 중식 식단</title>
-<style>
-  :root {
-    --bg: #eeeeee;
-    --card-bg: #ffffff;
-    --today-bg: #fffde7;
-    --today-border: #f3e8b5;
-    --text: #222222;
-    --muted: #666666;
-    --subtle: #888888;
-    --accent: #d92b2b;
-    --blue: #1c7ed6;
-  }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SK 울산 평일 중식 식단</title>
+  <style>
+    :root {
+      --bg: #eeeeee;
+      --card-bg: #ffffff;
+      --today-bg: #fffde7;
+      --today-border: #f3e8b5;
+      --text: #222222;
+      --muted: #666666;
+      --subtle: #888888;
+      --accent: #d92b2b;
+      --blue: #1c7ed6;
+    }
 
-  * {
-    box-sizing: border-box;
-  }
+    * {
+      box-sizing: border-box;
+    }
 
-  body {
-    margin: 0;
-    padding: 16px 12px 40px;
-    background-color: var(--bg);
-    color: var(--text);
-    font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Helvetica', sans-serif;
-    line-height: 1.5;
-  }
+    body {
+      margin: 0;
+      padding: 16px 12px 40px;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Helvetica', sans-serif;
+      line-height: 1.5;
+    }
 
-  .notification-box {
-    max-width: 460px;
-    margin: 0 auto;
-  }
+    .notification-box {
+      max-width: 460px;
+      margin: 0 auto;
+    }
 
-  .notification-day {
-    margin: 22px auto 12px;
-    text-align: center;
-    width: fit-content;
-    min-width: 170px;
-    padding: 7px 18px;
-    border-radius: 22px;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--muted);
-    background-color: var(--card-bg);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
-  }
+    .notification-day {
+      margin: 22px auto 12px;
+      text-align: center;
+      width: fit-content;
+      min-width: 170px;
+      padding: 7px 18px;
+      border-radius: 22px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      background-color: var(--card-bg);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+    }
 
-  .notification-popup {
-    width: 100%;
-    margin: 14px 0;
-    padding: 18px 20px;
-    background-color: var(--card-bg);
-    border-radius: 22px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-    border: 2px solid transparent;
-    scroll-margin-top: 16px;
-  }
+    .notification-popup {
+      width: 100%;
+      margin: 14px 0;
+      padding: 18px 20px;
+      background-color: var(--card-bg);
+      border-radius: 22px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      border: 2px solid transparent;
+      scroll-margin-top: 16px;
+    }
 
-  .notification-popup.is-today {
-    background-color: var(--today-bg);
-    border-color: var(--today-border);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  }
+    .notification-popup.is-today {
+      background-color: var(--today-bg);
+      border-color: var(--today-border);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
 
-  .n-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.07);
-    margin-bottom: 10px;
-  }
+    .n-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+      margin-bottom: 10px;
+    }
 
-  .n-what {
-    font-size: 12px;
-    font-weight: 800;
-    color: var(--muted);
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
+    .n-what {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
 
-  .n-meta {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--subtle);
-  }
+    .n-meta {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--subtle);
+    }
 
-  .today-badge {
-    background: var(--accent);
-    color: #ffffff;
-    font-size: 10px;
-    font-weight: 800;
-    padding: 2px 7px;
-    border-radius: 999px;
-  }
+    .today-badge {
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
 
-  .n-when {
-    font-size: 12px;
-    font-weight: 700;
-    margin: 0;
-    color: var(--muted);
-    white-space: nowrap;
-  }
+    .n-when {
+      font-size: 12px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--muted);
+      white-space: nowrap;
+    }
 
-  .course-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
+    .course-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
 
-  .course-grid.multi .course-box {
-    padding: 10px 12px;
-    background: rgba(255, 255, 255, 0.75);
-    border-radius: 14px;
-    border: 1px solid rgba(0, 0, 0, 0.05);
-  }
+    .course-grid.multi .course-box {
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.75);
+      border-radius: 14px;
+      border: 1px solid rgba(0, 0, 0, 0.05);
+    }
 
-  .course-label-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    margin-bottom: 2px;
-  }
+    .course-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
 
-  .course-label {
-    font-size: 12px;
-    font-weight: 800;
-    color: var(--blue);
-  }
+    .course-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--blue);
+    }
 
-  .meal-kcal {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--subtle);
-  }
+    .meal-kcal {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--subtle);
+    }
 
-  .theme-badge {
-    display: inline-block;
-    font-size: 11px;
-    font-weight: 800;
-    color: #c2255c;
-    background: #fff0f6;
-    padding: 1px 7px;
-    border-radius: 999px;
-    margin-bottom: 3px;
-  }
+    .theme-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      color: #c2255c;
+      background: #fff0f6;
+      padding: 1px 7px;
+      border-radius: 999px;
+      margin-bottom: 3px;
+    }
 
-  .n-who {
-    margin: 4px 0 6px;
-    font-size: 18px;
-    font-weight: 800;
-    color: var(--accent);
-    word-break: keep-all;
-  }
+    .n-who {
+      margin: 4px 0 6px;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--accent);
+      word-break: keep-all;
+    }
 
-  .n-content {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 15px;
-    color: #333333;
-    line-height: 1.6;
-    word-break: keep-all;
-  }
+    .n-content {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: 15px;
+      color: #333333;
+      line-height: 1.6;
+      word-break: keep-all;
+    }
 
-  .n-content li {
-    display: inline;
-  }
+    .n-content li {
+      display: inline;
+    }
 
-  .n-content li:not(:last-child)::after {
-    content: " · ";
-    color: #bbbbbb;
-  }
+    .n-content li:not(:last-child)::after {
+      content: " · ";
+      color: #bbbbbb;
+    }
 
-  .status-box {
-    background: var(--card-bg);
-    border-radius: 22px;
-    padding: 28px 20px;
-    margin: 20px 0;
-    text-align: center;
-    color: var(--muted);
-    font-size: 14px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  }
+    .status-box {
+      background: var(--card-bg);
+      border-radius: 22px;
+      padding: 28px 20px;
+      margin: 20px 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
 
-  .status-box button {
-    margin-top: 12px;
-    border: none;
-    background: #222222;
-    color: #ffffff;
-    border-radius: 10px;
-    padding: 8px 16px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-</style>
+    .status-box button {
+      margin-top: 12px;
+      border: none;
+      background: #222222;
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
 </head>
+
 <body>
-<div id="box" class="notification-box">
-  <div class="status-box">식단 데이터를 불러오는 중입니다...</div>
-</div>
+  <div id="box" class="notification-box">
+    <div class="status-box">식단 데이터를 불러오는 중입니다...</div>
+  </div>
 
-<script>
-(function () {
-  const COMPANY_ID = 'no2';
-  const API_BASE = 'https://massmail.sk.com/menu/DietRest/Diet/meal/list';
-  const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
+  <script>
+    (function () {
+      const COMPANY_ID = 'no2';
+      const API_BASE = 'https://massmail.sk.com/menu/DietRest/Diet/meal/list';
+      const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
 
-  function pad2(n) {
-    return String(n).padStart(2, '0');
-  }
-
-  function toYmd(date) {
-    return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
-  }
-
-  function getMonthRange(year, month) {
-    const first = new Date(year, month - 1, 1);
-    const last = new Date(year, month, 0);
-    return { begin: toYmd(first), end: toYmd(last) };
-  }
-
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  /**
-   * [ 이동식 ] 이후를 제외하고 [ 홀식 ] 중식 메뉴만 파싱
-   */
-  function parseHallMeal(rawText) {
-    if (!rawText) return null;
-
-    const idongIdx = rawText.search(/\[\s*이동식\s*\]/);
-    if (idongIdx === 0) return null;
-
-    const hallText = (idongIdx >= 0 ? rawText.slice(0, idongIdx) : rawText).trim();
-    if (!hallText) return null;
-
-    const lines = hallText
-      .split(/\r?\n/)
-      .map(line => line.replace(/\t+/g, ' ').trim())
-      .filter(Boolean);
-
-    if (lines.length === 0) return null;
-
-    let topKcal = '';
-    const courses = [];
-    let currentCourse = null;
-    let inHeader = true;
-
-    function ensureCourse(label) {
-      currentCourse = { label: label || '', kcal: '', badges: [], items: [] };
-      courses.push(currentCourse);
-    }
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-
-      if (/^\[\s*홀식\s*\]/.test(line)) {
-        const kcalMatch = line.match(/(\d+\s*kcal)/i);
-        if (kcalMatch) topKcal = kcalMatch[1].replace(/\s+/g, '');
-        continue;
+      function pad2(n) {
+        return String(n).padStart(2, '0');
       }
 
-      if (/^원산지\s*:/.test(line)) {
-        inHeader = false;
-        continue;
+      function toYmd(date) {
+        return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
       }
 
-      const courseMatch = line.match(/^[＜<]\s*(.+?)\s*[＞>]$/);
-      if (courseMatch) {
-        inHeader = false;
-        const courseLabel = courseMatch[1].split(/\s*[:：]\s*/)[0].trim();
-        ensureCourse(courseLabel);
-        continue;
+      function getMonthRange(year, month) {
+        const first = new Date(year, month - 1, 1);
+        const last = new Date(year, month, 0);
+        return { begin: toYmd(first), end: toYmd(last) };
       }
 
-      if (inHeader) {
-        if (line === '운영시간') continue;
-        if (/(\d{1,2}:\d{2}\s*[~-]\s*\d{1,2}:\d{2}|주공장|폴리머|FCC)/i.test(line)) {
-          continue;
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      /**
+       * [ 이동식 ] 이후를 제외하고 [ 홀식 ] 중식 메뉴만 파싱
+       */
+      function parseHallMeal(rawText) {
+        if (!rawText) return null;
+
+        const idongIdx = rawText.search(/\[\s*이동식\s*\]/);
+        if (idongIdx === 0) return null;
+
+        const hallText = (idongIdx >= 0 ? rawText.slice(0, idongIdx) : rawText).trim();
+        if (!hallText) return null;
+
+        const lines = hallText
+          .split(/\r?\n/)
+          .map(line => line.replace(/\t+/g, ' ').trim())
+          .filter(Boolean);
+
+        if (lines.length === 0) return null;
+
+        let topKcal = '';
+        const courses = [];
+        let currentCourse = null;
+        let inHeader = true;
+
+        function ensureCourse(label) {
+          currentCourse = { label: label || '', kcal: '', badges: [], items: [] };
+          courses.push(currentCourse);
         }
-        inHeader = false;
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+
+          if (/^\[\s*홀식\s*\]/.test(line)) {
+            const kcalMatch = line.match(/(\d+\s*kcal)/i);
+            if (kcalMatch) topKcal = kcalMatch[1].replace(/\s+/g, '');
+            continue;
+          }
+
+          if (/^원산지\s*:/.test(line)) {
+            inHeader = false;
+            continue;
+          }
+
+          const courseMatch = line.match(/^[＜<]\s*(.+?)\s*[＞>]$/);
+          if (courseMatch) {
+            inHeader = false;
+            const courseLabel = courseMatch[1].split(/\s*[:：]\s*/)[0].trim();
+            ensureCourse(courseLabel);
+            continue;
+          }
+
+          if (inHeader) {
+            if (line === '운영시간') continue;
+            if (/(\d{1,2}:\d{2}\s*[~-]\s*\d{1,2}:\d{2}|주공장|폴리머|FCC)/i.test(line)) {
+              continue;
+            }
+            inHeader = false;
+          }
+
+          if (!currentCourse) {
+            ensureCourse('');
+          }
+
+          if (/^\d+\s*kcal$/i.test(line) && currentCourse.items.length === 0) {
+            currentCourse.kcal = line.replace(/\s+/g, '');
+            continue;
+          }
+
+          if (/^[♥★].*[♥★]$/.test(line)) {
+            currentCourse.badges.push(line.replace(/[♥★]/g, '').trim());
+            continue;
+          }
+
+          currentCourse.items.push(line);
+        }
+
+        const validCourses = courses.filter(c => c.items.length > 0);
+        if (validCourses.length === 0) return null;
+
+        return { kcal: topKcal, courses: validCourses };
       }
 
-      if (!currentCourse) {
-        ensureCourse('');
+      function getWeekKey(dateObj) {
+        const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+        const day = d.getDay();
+        const diffToMon = day === 0 ? -6 : 1 - day;
+        d.setDate(d.getDate() + diffToMon);
+        return toYmd(d);
       }
 
-      if (/^\d+\s*kcal$/i.test(line) && currentCourse.items.length === 0) {
-        currentCourse.kcal = line.replace(/\s+/g, '');
-        continue;
+      async function fetchLunchList(year, month) {
+        const { begin, end } = getMonthRange(year, month);
+        const targetUrl = `${API_BASE}?begin=${begin}&end=${end}&companyId=${COMPANY_ID}&_=${Date.now()}`;
+
+        // massmail.sk.com API가 CORS(Access-Control-Allow-Origin)를 직접 허용하므로 corsproxy 불필요
+        const res = await fetch(targetUrl);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+
+        const groups = json && json.data && json.data.dietGroupList;
+        if (!Array.isArray(groups)) throw new Error('Unexpected JSON');
+        const lunchGroup = groups.find(g => g.groupName === '중식');
+        return lunchGroup ? (lunchGroup.dietMenuList || []) : [];
       }
 
-      if (/^[♥★].*[♥★]$/.test(line)) {
-        currentCourse.badges.push(line.replace(/[♥★]/g, '').trim());
-        continue;
-      }
+      function renderWeekdayLunches(menuList) {
+        const $box = document.getElementById('box');
+        const todayYmd = toYmd(new Date());
+        const dayMap = new Map();
 
-      currentCourse.items.push(line);
-    }
+        menuList.forEach(menu => {
+          (menu.dietList || []).forEach(diet => {
+            if (!diet.registedDate) return;
+            const ymd = diet.registedDate.slice(0, 10);
+            const [y, m, d] = ymd.split('-').map(Number);
+            const dow = new Date(y, m - 1, d).getDay();
 
-    const validCourses = courses.filter(c => c.items.length > 0);
-    if (validCourses.length === 0) return null;
+            // 평일(월~금)만 포함
+            if (dow === 0 || dow === 6) return;
 
-    return { kcal: topKcal, courses: validCourses };
-  }
+            const parsed = parseHallMeal(diet.mealItems);
+            if (!parsed) return;
 
-  function getWeekKey(dateObj) {
-    const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
-    const day = d.getDay();
-    const diffToMon = day === 0 ? -6 : 1 - day;
-    d.setDate(d.getDate() + diffToMon);
-    return toYmd(d);
-  }
+            dayMap.set(ymd, parsed);
+          });
+        });
 
-  async function fetchLunchList(year, month) {
-    const { begin, end } = getMonthRange(year, month);
-    const targetUrl = `${API_BASE}?begin=${begin}&end=${end}&companyId=${COMPANY_ID}&_=${Date.now()}`;
+        const dates = Array.from(dayMap.keys()).sort();
+        if (dates.length === 0) {
+          $box.innerHTML = '<div class="status-box">표시할 평일 중식 식단이 없습니다.</div>';
+          return;
+        }
 
-    // massmail.sk.com API가 CORS(Access-Control-Allow-Origin)를 직접 허용하므로 corsproxy 불필요
-    const res = await fetch(targetUrl);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const json = await res.json();
+        const hasTodayCard = dates.includes(todayYmd);
+        const nextWeekdayYmd = hasTodayCard ? null : dates.find(d => d > todayYmd);
 
-    const groups = json && json.data && json.data.dietGroupList;
-    if (!Array.isArray(groups)) throw new Error('Unexpected JSON');
-    const lunchGroup = groups.find(g => g.groupName === '중식');
-    return lunchGroup ? (lunchGroup.dietMenuList || []) : [];
-  }
+        let html = '';
+        let prevWeekKey = null;
 
-  function renderWeekdayLunches(menuList) {
-    const $box = document.getElementById('box');
-    const todayYmd = toYmd(new Date());
-    const dayMap = new Map();
+        dates.forEach(ymd => {
+          const [y, m, d] = ymd.split('-').map(Number);
+          const dateObj = new Date(y, m - 1, d);
+          const dowLabel = WEEKDAYS_KO[dateObj.getDay()];
+          const weekKey = getWeekKey(dateObj);
 
-    menuList.forEach(menu => {
-      (menu.dietList || []).forEach(diet => {
-        if (!diet.registedDate) return;
-        const ymd = diet.registedDate.slice(0, 10);
-        const [y, m, d] = ymd.split('-').map(Number);
-        const dow = new Date(y, m - 1, d).getDay();
+          if (prevWeekKey !== null && weekKey !== prevWeekKey) {
+            html += `<div class="notification-day">${m}월 ${d}일 주간</div>`;
+          }
+          prevWeekKey = weekKey;
 
-        // 평일(월~금)만 포함
-        if (dow === 0 || dow === 6) return;
+          const parsed = dayMap.get(ymd);
+          const isToday = ymd === todayYmd;
+          const isNextWeekday = !hasTodayCard && ymd === nextWeekdayYmd;
+          const isHighlight = isToday || isNextWeekday;
+          const isMulti = parsed.courses.length > 1;
 
-        const parsed = parseHallMeal(diet.mealItems);
-        if (!parsed) return;
-
-        dayMap.set(ymd, parsed);
-      });
-    });
-
-    const dates = Array.from(dayMap.keys()).sort();
-    if (dates.length === 0) {
-      $box.innerHTML = '<div class="status-box">표시할 평일 중식 식단이 없습니다.</div>';
-      return;
-    }
-
-    const hasTodayCard = dates.includes(todayYmd);
-    const nextWeekdayYmd = hasTodayCard ? null : dates.find(d => d > todayYmd);
-
-    let html = '';
-    let prevWeekKey = null;
-
-    dates.forEach(ymd => {
-      const [y, m, d] = ymd.split('-').map(Number);
-      const dateObj = new Date(y, m - 1, d);
-      const dowLabel = WEEKDAYS_KO[dateObj.getDay()];
-      const weekKey = getWeekKey(dateObj);
-
-      if (prevWeekKey !== null && weekKey !== prevWeekKey) {
-        html += `<div class="notification-day">${m}월 ${d}일 주간</div>`;
-      }
-      prevWeekKey = weekKey;
-
-      const parsed = dayMap.get(ymd);
-      const isToday = ymd === todayYmd;
-      const isNextWeekday = !hasTodayCard && ymd === nextWeekdayYmd;
-      const isHighlight = isToday || isNextWeekday;
-      const isMulti = parsed.courses.length > 1;
-
-      const coursesHtml = parsed.courses.map(course => {
-        const [mainDish, ...sideDishes] = course.items;
-        const labelRow = (course.label || (!parsed.kcal && course.kcal))
-          ? `<div class="course-label-row">
+          const coursesHtml = parsed.courses.map(course => {
+            const [mainDish, ...sideDishes] = course.items;
+            const labelRow = (course.label || (!parsed.kcal && course.kcal))
+              ? `<div class="course-label-row">
                <span class="course-label">${escapeHtml(course.label)}</span>
                ${course.kcal ? `<span class="meal-kcal">${escapeHtml(course.kcal)}</span>` : ''}
              </div>`
-          : '';
-        const badgesHtml = course.badges
-          .map(b => `<span class="theme-badge">♥ ${escapeHtml(b)}</span>`)
-          .join(' ');
-        const sidesHtml = sideDishes.length > 0
-          ? `<ul class="n-content">${sideDishes.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ul>`
-          : '';
+              : '';
+            const badgesHtml = course.badges
+              .map(b => `<span class="theme-badge">♥ ${escapeHtml(b)}</span>`)
+              .join(' ');
+            const sidesHtml = sideDishes.length > 0
+              ? `<ul class="n-content">${sideDishes.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ul>`
+              : '';
 
-        return `
+            return `
           <div class="course-box">
             ${labelRow}
             ${badgesHtml}
@@ -432,9 +425,9 @@
             ${sidesHtml}
           </div>
         `;
-      }).join('');
+          }).join('');
 
-      html += `
+          html += `
         <article class="notification-popup ${isHighlight ? 'is-today' : ''}" data-ymd="${ymd}">
           <div class="n-head">
             <h1 class="n-what">
@@ -449,40 +442,41 @@
           </div>
         </article>
       `;
-    });
+        });
 
-    $box.innerHTML = html;
+        $box.innerHTML = html;
 
-    // 오늘(또는 가장 가까운 다가오는 평일)로 자동 스크롤
-    const targetYmd = dates.find(d => d >= todayYmd);
-    if (targetYmd) {
-      const targetEl = $box.querySelector(`[data-ymd="${targetYmd}"]`);
-      if (targetEl) {
-        targetEl.scrollIntoView({ behavior: 'auto', block: 'start' });
+        // 오늘(또는 가장 가까운 다가오는 평일)로 자동 스크롤
+        const targetYmd = dates.find(d => d >= todayYmd);
+        if (targetYmd) {
+          const targetEl = $box.querySelector(`[data-ymd="${targetYmd}"]`);
+          if (targetEl) {
+            targetEl.scrollIntoView({ behavior: 'auto', block: 'start' });
+          }
+        }
       }
-    }
-  }
 
-  async function init() {
-    const now = new Date();
-    const $box = document.getElementById('box');
-    try {
-      const menuList = await fetchLunchList(now.getFullYear(), now.getMonth() + 1);
-      renderWeekdayLunches(menuList);
-    } catch (err) {
-      console.error(err);
-      $box.innerHTML = `
+      async function init() {
+        const now = new Date();
+        const $box = document.getElementById('box');
+        try {
+          const menuList = await fetchLunchList(now.getFullYear(), now.getMonth() + 1);
+          renderWeekdayLunches(menuList);
+        } catch (err) {
+          console.error(err);
+          $box.innerHTML = `
         <div class="status-box">
           식단을 불러오지 못했습니다.<br>
           <button type="button" id="retryBtn">다시 시도</button>
         </div>
       `;
-      document.getElementById('retryBtn').addEventListener('click', init);
-    }
-  }
+          document.getElementById('retryBtn').addEventListener('click', init);
+        }
+      }
 
-  init();
-})();
-</script>
+      init();
+    })();
+  </script>
 </body>
+
 </html>
