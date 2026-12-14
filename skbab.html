@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  SK Ulsan Weekday Lunch Viewer
+  SK Ulsan Lunch Viewer
 
   Crafted : zatan (2026.12.12)
   Design  : Valentin Bossens (https://codepen.io/ValentinBossens)
@@ -18,6 +18,10 @@
       --card-bg: #ffffff;
       --today-bg: #fffde7;
       --today-border: #f3e8b5;
+      --sat-bg: #eef5ff;
+      --sat-border: #d4e4fc;
+      --sun-bg: #fff2f2;
+      --sun-border: #f8d7da;
       --text: #222222;
       --muted: #666666;
       --subtle: #888888;
@@ -66,6 +70,24 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
       border: 2px solid transparent;
       scroll-margin-top: 16px;
+    }
+
+    .notification-popup.is-sat {
+      background-color: var(--sat-bg);
+      border-color: var(--sat-border);
+    }
+
+    .notification-popup.is-sun {
+      background-color: var(--sun-bg);
+      border-color: var(--sun-border);
+    }
+
+    .notification-popup.is-sat .n-when {
+      color: #2f6fad;
+    }
+
+    .notification-popup.is-sun .n-when {
+      color: #c93b3b;
     }
 
     .notification-popup.is-today {
@@ -352,7 +374,7 @@
         return lunchGroup ? (lunchGroup.dietMenuList || []) : [];
       }
 
-      function renderWeekdayLunches(menuList) {
+      function renderLunches(menuList) {
         const $box = document.getElementById('box');
         const todayYmd = toYmd(new Date());
         const dayMap = new Map();
@@ -361,11 +383,6 @@
           (menu.dietList || []).forEach(diet => {
             if (!diet.registedDate) return;
             const ymd = diet.registedDate.slice(0, 10);
-            const [y, m, d] = ymd.split('-').map(Number);
-            const dow = new Date(y, m - 1, d).getDay();
-
-            // 평일(월~금)만 포함
-            if (dow === 0 || dow === 6) return;
 
             const parsed = parseHallMeal(diet.mealItems);
             if (!parsed) return;
@@ -376,12 +393,12 @@
 
         const dates = Array.from(dayMap.keys()).sort();
         if (dates.length === 0) {
-          $box.innerHTML = '<div class="status-box">표시할 평일 중식 식단이 없습니다.</div>';
+          $box.innerHTML = '<div class="status-box">표시할 중식 식단이 없습니다.</div>';
           return;
         }
 
         const hasTodayCard = dates.includes(todayYmd);
-        const nextWeekdayYmd = hasTodayCard ? null : dates.find(d => d > todayYmd);
+        const nextLunchYmd = hasTodayCard ? null : dates.find(d => d > todayYmd);
 
         let html = '';
         let prevWeekKey = null;
@@ -389,7 +406,9 @@
         dates.forEach(ymd => {
           const [y, m, d] = ymd.split('-').map(Number);
           const dateObj = new Date(y, m - 1, d);
-          const dowLabel = WEEKDAYS_KO[dateObj.getDay()];
+          const dow = dateObj.getDay();
+          const dowLabel = WEEKDAYS_KO[dow];
+          const dayClass = dow === 6 ? 'is-sat' : (dow === 0 ? 'is-sun' : '');
           const weekKey = getWeekKey(dateObj);
 
           if (prevWeekKey !== null && weekKey !== prevWeekKey) {
@@ -399,8 +418,8 @@
 
           const parsed = dayMap.get(ymd);
           const isToday = ymd === todayYmd;
-          const isNextWeekday = !hasTodayCard && ymd === nextWeekdayYmd;
-          const isHighlight = isToday || isNextWeekday;
+          const isNextLunch = !hasTodayCard && ymd === nextLunchYmd;
+          const isHighlight = isToday || isNextLunch;
           const isMulti = parsed.courses.length > 1;
 
           const coursesHtml = parsed.courses.map(course => {
@@ -429,12 +448,12 @@
           }).join('');
 
           html += `
-        <article class="notification-popup ${isHighlight ? 'is-today' : ''}" data-ymd="${ymd}">
+        <article class="notification-popup ${dayClass} ${isHighlight ? 'is-today' : ''}" data-ymd="${ymd}">
           <div class="n-head">
             <h1 class="n-what">
               오늘의 중식
               ${parsed.kcal ? `<span class="n-meta">${escapeHtml(parsed.kcal)}</span>` : ''}
-              ${isToday ? '<span class="today-badge">TODAY</span>' : (isNextWeekday ? '<span class="today-badge">다음 평일</span>' : '')}
+              ${isToday ? '<span class="today-badge">TODAY</span>' : (isNextLunch ? '<span class="today-badge">다음 식단</span>' : '')}
             </h1>
             <h2 class="n-when">${y}년 ${pad2(m)}월 ${pad2(d)}일 (${dowLabel})</h2>
           </div>
@@ -447,7 +466,7 @@
 
         $box.innerHTML = html;
 
-        // 오늘(또는 가장 가까운 다가오는 평일)로 자동 스크롤
+        // 오늘(또는 가장 가까운 다가오는 식단)로 자동 스크롤
         const targetYmd = dates.find(d => d >= todayYmd);
         if (targetYmd) {
           const targetEl = $box.querySelector(`[data-ymd="${targetYmd}"]`);
@@ -462,7 +481,7 @@
         const $box = document.getElementById('box');
         try {
           const menuList = await fetchLunchList(now.getFullYear(), now.getMonth() + 1);
-          renderWeekdayLunches(menuList);
+          renderLunches(menuList);
         } catch (err) {
           console.error(err);
           $box.innerHTML = `
