@@ -14,7 +14,7 @@ const SK_API_BASE = 'https://massmail.sk.com/menu/DietRest/Diet/meal/list';
 
 const CF_TEXT_MODEL = process.env.CLOUDFLARE_TEXT_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const CF_TEXT_FALLBACK_MODEL = '@cf/meta/llama-3.1-8b-instruct';
-const CF_IMAGE_MODEL = process.env.CLOUDFLARE_IMAGE_MODEL || '@cf/black-forest-labs/flux-1-schnell';
+const CF_IMAGE_MODEL = process.env.CLOUDFLARE_IMAGE_MODEL || '@cf/black-forest-labs/flux-2-klein-4b';
 const POLLINATIONS_MODEL = process.env.POLLINATIONS_MODEL || 'flux';
 const OPENAI_ENDPOINT = process.env.OPENAI_IMAGE_ENDPOINT || 'https://api.openai.com/v1/images/generations';
 const OPENAI_MODEL = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.6-flare';
@@ -316,14 +316,40 @@ async function generateWithCloudflare(provider, task) {
   const prompt = translatedPrompt || buildFallbackPrompt(task);
 
   const url = `https://api.cloudflare.com/client/v4/accounts/${provider.cfAccount}/ai/run/${CF_IMAGE_MODEL}`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${provider.cfToken}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ prompt, steps: 4 })
-  });
+  const isFlux2 = /flux-2/i.test(CF_IMAGE_MODEL);
+
+  let fetchOpts;
+  if (isFlux2) {
+    const form = new FormData();
+    form.append('prompt', prompt);
+    form.append('width', '1024');
+    form.append('height', '1024');
+    fetchOpts = {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${provider.cfToken}`
+      },
+      body: form
+    };
+  } else {
+    fetchOpts = {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${provider.cfToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ prompt, steps: 4 })
+    };
+  }
+
+  const res = await fetch(url, fetchOpts);
+  const contentType = (res.headers.get('content-type') || '').toLowerCase();
+
+  if (res.ok && contentType.startsWith('image/')) {
+    const ext = detectExtFromContentType(contentType);
+    const arrBuf = await res.arrayBuffer();
+    return { ext, buffer: Buffer.from(arrBuf) };
+  }
 
   const json = await res.json().catch(() => ({}));
   if (!res.ok || !json.success) {
@@ -577,6 +603,11 @@ async function main() {
         const { ext, buffer } = await generateImage(provider, task);
         const relPath = `images/${task.ymd}_${task.courseIdx}.${ext}`;
         const absPath = path.join(ROOT_DIR, relPath);
+        const prevRel = manifest.items[task.cacheKey];
+        if (prevRel && prevRel !== relPath) {
+          const prevAbs = path.join(ROOT_DIR, prevRel);
+          if (fs.existsSync(prevAbs)) fs.unlinkSync(prevAbs);
+        }
         fs.writeFileSync(absPath, buffer);
         manifest.items[task.cacheKey] = relPath;
         if (!manifest.versions) manifest.versions = {};
