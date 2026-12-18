@@ -19,7 +19,7 @@ const POLLINATIONS_MODEL = process.env.POLLINATIONS_MODEL || 'flux';
 const OPENAI_ENDPOINT = process.env.OPENAI_IMAGE_ENDPOINT || 'https://api.openai.com/v1/images/generations';
 const OPENAI_MODEL = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.6-flare';
 const OPENAI_QUALITY = process.env.OPENAI_IMAGE_QUALITY || 'low';
-const PROMPT_VERSION = 2;
+const PROMPT_VERSION = 3;
 
 function pad2(n) {
   return String(n).padStart(2, '0');
