@@ -11,6 +11,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>울산 SK 중식 식단</title>
   <style>
     :root {
@@ -460,31 +463,49 @@
     </div>
   </div>
 
-  <script src="images/manifest.js" onerror="window.__SKBAB_MANIFEST__=window.__SKBAB_MANIFEST__||{}"></script>
   <script>
     (function () {
       const COMPANY_ID = 'no2';
       const API_BASE = 'https://massmail.sk.com/menu/DietRest/Diet/meal/list';
       const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
+      const CACHE_BUST = String(Date.now());
       const menuImageMap = new Map();
       const courseRegistry = new Map();
 
+      function withCacheBust(url) {
+        if (!url || /^data:/i.test(url)) return url;
+        const sep = url.includes('?') ? '&' : '?';
+        return `${url}${sep}_=${CACHE_BUST}`;
+      }
+
+      function loadManifestScript() {
+        return new Promise(resolve => {
+          const s = document.createElement('script');
+          s.src = `images/manifest.js?_=${CACHE_BUST}`;
+          s.onload = () => resolve();
+          s.onerror = () => resolve();
+          document.head.appendChild(s);
+        });
+      }
+
       async function loadImageManifest() {
+        await loadManifestScript();
         const inlineManifest = window.__SKBAB_MANIFEST__;
         if (inlineManifest && inlineManifest.items) {
           Object.entries(inlineManifest.items).forEach(([k, v]) => {
-            if (v) menuImageMap.set(k, v);
+            if (v) menuImageMap.set(k, withCacheBust(v));
           });
         }
 
         if (location.protocol === 'file:') return;
         try {
-          const res = await fetch(`images/manifest.json?_=${Date.now()}`);
+          const res = await fetch(`images/manifest.json?_=${Date.now()}`, { cache: 'no-store' });
           if (!res.ok) return;
           const json = await res.json();
           if (json && json.items) {
+            menuImageMap.clear();
             Object.entries(json.items).forEach(([k, v]) => {
-              if (v) menuImageMap.set(k, v);
+              if (v) menuImageMap.set(k, withCacheBust(v));
             });
           }
         } catch (_) {
@@ -656,7 +677,7 @@
         const targetUrl = `${API_BASE}?begin=${begin}&end=${end}&companyId=${COMPANY_ID}&_=${Date.now()}`;
 
         // massmail.sk.com API가 CORS(Access-Control-Allow-Origin)를 직접 허용하므로 corsproxy 불필요
-        const res = await fetch(targetUrl);
+        const res = await fetch(targetUrl, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
 
