@@ -188,12 +188,20 @@ function buildFallbackPrompt(task) {
   ].join(', ');
 }
 
+function cleanSecret(val) {
+  return String(val || '')
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .replace(/^Bearer\s+/i, '')
+    .trim();
+}
+
 function resolveProvider() {
   const forced = (process.env.AI_PROVIDER || '').trim().toLowerCase();
-  const cfAccount = (process.env.CLOUDFLARE_ACCOUNT_ID || '').trim();
-  const cfToken = (process.env.CLOUDFLARE_API_TOKEN || '').trim();
-  const pollinationsKey = (process.env.POLLINATIONS_API_KEY || '').trim();
-  const openaiKey = (process.env.OPENAI_API_KEY || '').trim();
+  const cfAccount = cleanSecret(process.env.CLOUDFLARE_ACCOUNT_ID);
+  const cfToken = cleanSecret(process.env.CLOUDFLARE_API_TOKEN);
+  const pollinationsKey = cleanSecret(process.env.POLLINATIONS_API_KEY);
+  const openaiKey = cleanSecret(process.env.OPENAI_API_KEY);
 
   if (forced === 'cloudflare' || (!forced && cfAccount && cfToken)) {
     return { name: 'cloudflare', cfAccount, cfToken };
@@ -273,8 +281,8 @@ async function generateWithCloudflare(provider, task) {
 async function generateWithPollinations(provider, task) {
   const prompt = buildFallbackPrompt(task);
   const encoded = encodeURIComponent(prompt);
-  const seed = Math.abs(task.ymd.split('-').join('') * 1 + task.courseIdx);
-  const url = `https://gen.pollinations.ai/image/${encoded}?model=${encodeURIComponent(POLLINATIONS_MODEL)}&width=1024&height=1024&seed=${seed}&enhance=true&nologo=true`;
+  const seed = Math.abs(Number(task.ymd.split('-').join('')) + task.courseIdx);
+  const url = `https://gen.pollinations.ai/image/${encoded}?model=${encodeURIComponent(POLLINATIONS_MODEL)}&width=1024&height=1024&seed=${seed}&output_format=webp&safe=true`;
 
   const res = await fetch(url, {
     headers: {
@@ -283,7 +291,12 @@ async function generateWithPollinations(provider, task) {
   });
   if (!res.ok) {
     const txt = await res.text().catch(() => '');
-    const err = new Error(`Pollinations HTTP ${res.status}${txt ? `: ${txt.slice(0, 120)}` : ''}`);
+    let detail = txt;
+    try {
+      const errJson = JSON.parse(txt);
+      detail = (errJson && errJson.error && errJson.error.message) || errJson.message || txt;
+    } catch {}
+    const err = new Error(`Pollinations HTTP ${res.status}${detail ? `: ${String(detail).slice(0, 180)}` : ''}`);
     err.status = res.status;
     throw err;
   }
@@ -394,9 +407,9 @@ async function main() {
   const provider = resolveProvider();
 
   if (!opts.dryRun && !provider) {
-    console.error('오류: 무료 AI 키가 설정되지 않았습니다.');
-    console.error('  - Cloudflare Workers AI (무료): CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN');
-    console.error('  - Pollinations.ai (무료): POLLINATIONS_API_KEY');
+    const msg = '무료 AI 키가 설정되지 않았습니다. (CLOUDFLARE_ACCOUNT_ID+CLOUDFLARE_API_TOKEN 또는 POLLINATIONS_API_KEY)';
+    if (process.env.GITHUB_ACTIONS) console.log(`::error::${msg}`);
+    console.error(`오류: ${msg}`);
     process.exit(1);
   }
 
@@ -482,10 +495,15 @@ async function main() {
   let done = 0;
   let failed = 0;
   let cursor = 0;
+  let fatalError = null;
   const CONCURRENCY = 2;
 
+  function isFatalStatus(status) {
+    return status === 400 || status === 401 || status === 402 || status === 403 || status === 404;
+  }
+
   async function worker() {
-    while (cursor < limitedTasks.length) {
+    while (cursor < limitedTasks.length && !fatalError) {
       const idx = cursor++;
       const task = limitedTasks[idx];
       try {
@@ -500,6 +518,9 @@ async function main() {
       } catch (err) {
         failed++;
         console.error(`  실패 (${task.cacheKey}): ${err.message}`);
+        if (!fatalError && isFatalStatus(err.status)) {
+          fatalError = err;
+        }
       }
     }
   }
@@ -508,7 +529,16 @@ async function main() {
   saveManifest(manifest);
   console.log(`완료: ${done}개 생성, ${failed}개 실패`);
 
+  if (fatalError && done === 0) {
+    if (process.env.GITHUB_ACTIONS) {
+      console.log(`::error::[${provider.name}] ${fatalError.message}`);
+    }
+    process.exit(1);
+  }
   if (failed > 0 && done === 0) {
+    if (process.env.GITHUB_ACTIONS) {
+      console.log(`::error::[${provider.name}] 모든 이미지 생성이 실패했습니다.`);
+    }
     process.exit(1);
   }
 }
