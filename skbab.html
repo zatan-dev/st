@@ -232,6 +232,190 @@
       font-weight: 700;
       cursor: pointer;
     }
+
+    .ai-btn {
+      border: 1px solid #dee2e6;
+      background: #ffffff;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .ai-btn:hover {
+      background: #f8f9fa;
+    }
+
+    .ai-btn.primary {
+      background: #222222;
+      border-color: #222222;
+      color: #ffffff;
+    }
+
+    .ai-btn.primary:hover {
+      background: #343a40;
+    }
+
+    /* 코스 내 텍스트 + 조그만 그림 레이아웃 */
+    .course-body {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .course-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .course-thumb-btn {
+      width: 76px;
+      height: 76px;
+      flex-shrink: 0;
+      padding: 0;
+      border-radius: 14px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      background: #ffffff;
+      display: block;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .course-thumb-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .course-thumb-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.2s ease;
+    }
+
+    .course-thumb-btn:hover img {
+      transform: scale(1.05);
+    }
+
+    /* 그림 크게 보기 팝업 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+      animation: modalPop 0.16s ease-out;
+    }
+
+    @keyframes modalPop {
+      from {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-meta {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .modal-title {
+      margin: 2px 0 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--accent);
+      word-break: keep-all;
+    }
+
+    .modal-close {
+      border: none;
+      background: #f1f3f5;
+      color: #495057;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .modal-close:hover {
+      background: #e9ecef;
+    }
+
+    .modal-img-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #f8f9fa;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+    }
+
+    .modal-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .modal-sides {
+      margin: 12px 0 0;
+      font-size: 13px;
+      color: #495057;
+      line-height: 1.55;
+      word-break: keep-all;
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
   </style>
 </head>
 
@@ -240,11 +424,102 @@
     <div class="status-box">식단 데이터를 불러오는 중입니다...</div>
   </div>
 
+  <!-- 그림 크게 보기 팝업 -->
+  <div id="imgModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="imgModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div id="imgModalMeta" class="modal-meta"></div>
+          <h3 id="imgModalTitle" class="modal-title"></h3>
+        </div>
+        <button type="button" id="imgModalClose" class="modal-close" aria-label="닫기">✕</button>
+      </div>
+      <div id="imgModalWrap" class="modal-img-wrap"></div>
+      <p id="imgModalSides" class="modal-sides"></p>
+      <div class="modal-actions">
+        <a id="imgModalDownload" class="ai-btn" download="menu.webp" style="text-decoration:none; display:inline-block;">이미지 저장</a>
+        <button type="button" id="imgModalOk" class="ai-btn primary">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="images/manifest.js" onerror="window.__SKBAB_MANIFEST__=window.__SKBAB_MANIFEST__||{}"></script>
   <script>
     (function () {
       const COMPANY_ID = 'no2';
       const API_BASE = 'https://massmail.sk.com/menu/DietRest/Diet/meal/list';
       const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
+      const menuImageMap = new Map();
+      const courseRegistry = new Map();
+
+      async function loadImageManifest() {
+        const inlineManifest = window.__SKBAB_MANIFEST__;
+        if (inlineManifest && inlineManifest.items) {
+          Object.entries(inlineManifest.items).forEach(([k, v]) => {
+            if (v) menuImageMap.set(k, v);
+          });
+        }
+
+        if (location.protocol === 'file:') return;
+        try {
+          const res = await fetch(`images/manifest.json?_=${Date.now()}`);
+          if (!res.ok) return;
+          const json = await res.json();
+          if (json && json.items) {
+            Object.entries(json.items).forEach(([k, v]) => {
+              if (v) menuImageMap.set(k, v);
+            });
+          }
+        } catch (_) {
+          // manifest.json 생성 전에는 조용히 무시
+        }
+      }
+
+      function openImageModal(key) {
+        const meta = courseRegistry.get(key);
+        const imgSrc = menuImageMap.get(key);
+        if (!meta || !imgSrc) return;
+
+        const $modal = document.getElementById('imgModal');
+        const labelText = meta.courseLabel ? ` · ${meta.courseLabel}` : '';
+        document.getElementById('imgModalMeta').textContent = `${meta.dateDisplay}${labelText}`;
+        document.getElementById('imgModalTitle').textContent = meta.mainDish;
+        document.getElementById('imgModalWrap').innerHTML = `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(meta.mainDish)}">`;
+        document.getElementById('imgModalSides').textContent = meta.sideDishes.length > 0
+          ? `함께 나오는 메뉴: ${meta.sideDishes.join(' · ')}`
+          : '';
+
+        const extMatch = imgSrc.match(/\.(webp|png|jpe?g)(?:\?|$)/i);
+        const ext = extMatch ? extMatch[1].toLowerCase() : 'webp';
+        const safeDish = meta.mainDish.replace(/[\\/:*?"<>|]/g, '_');
+        const $dl = document.getElementById('imgModalDownload');
+        $dl.href = imgSrc;
+        $dl.download = `${meta.ymd}_${safeDish}.${ext}`;
+
+        $modal.classList.add('open');
+      }
+
+      function closeImageModal() {
+        document.getElementById('imgModal').classList.remove('open');
+      }
+
+      function bindModalEvents() {
+        document.getElementById('box').addEventListener('click', e => {
+          const $btn = e.target.closest('.course-thumb-btn');
+          if (!$btn) return;
+          const key = $btn.getAttribute('data-cache-key');
+          if (key) openImageModal(key);
+        });
+
+        document.getElementById('imgModalClose').addEventListener('click', closeImageModal);
+        document.getElementById('imgModalOk').addEventListener('click', closeImageModal);
+        document.getElementById('imgModal').addEventListener('click', e => {
+          if (e.target.id === 'imgModal') closeImageModal();
+        });
+        document.addEventListener('keydown', e => {
+          if (e.key === 'Escape') closeImageModal();
+        });
+      }
 
       function pad2(n) {
         return String(n).padStart(2, '0');
@@ -399,6 +674,7 @@
 
         const hasTodayCard = dates.includes(todayYmd);
         const nextLunchYmd = hasTodayCard ? null : dates.find(d => d > todayYmd);
+        courseRegistry.clear();
 
         let html = '';
         let prevWeekKey = null;
@@ -409,6 +685,7 @@
           const dow = dateObj.getDay();
           const dowLabel = WEEKDAYS_KO[dow];
           const dayClass = dow === 6 ? 'is-sat' : (dow === 0 ? 'is-sun' : '');
+          const dateDisplay = `${y}년 ${pad2(m)}월 ${pad2(d)}일 (${dowLabel})`;
           const weekKey = getWeekKey(dateObj);
 
           if (prevWeekKey !== null && weekKey !== prevWeekKey) {
@@ -422,8 +699,23 @@
           const isHighlight = isToday || isNextLunch;
           const isMulti = parsed.courses.length > 1;
 
-          const coursesHtml = parsed.courses.map(course => {
+          const coursesHtml = parsed.courses.map((course, courseIdx) => {
             const [mainDish, ...sideDishes] = course.items;
+            const cacheKey = `${ymd}::${courseIdx}::${mainDish}`;
+            courseRegistry.set(cacheKey, {
+              ymd,
+              dateDisplay,
+              courseLabel: course.label,
+              mainDish,
+              sideDishes
+            });
+
+            const imgSrc = menuImageMap.get(cacheKey);
+            const thumbHtml = imgSrc
+              ? `<button type="button" class="course-thumb-btn" data-cache-key="${escapeHtml(cacheKey)}" title="${escapeHtml(mainDish)} 그림 크게 보기">
+                   <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(mainDish)}" loading="lazy">
+                 </button>`
+              : '';
             const labelRow = (course.label || (!parsed.kcal && course.kcal))
               ? `<div class="course-label-row">
                <span class="course-label">${escapeHtml(course.label)}</span>
@@ -439,10 +731,15 @@
 
             return `
           <div class="course-box">
-            ${labelRow}
-            ${badgesHtml}
-            <h3 class="n-who">${escapeHtml(mainDish)}</h3>
-            ${sidesHtml}
+            <div class="course-body">
+              <div class="course-info">
+                ${labelRow}
+                ${badgesHtml}
+                <h3 class="n-who">${escapeHtml(mainDish)}</h3>
+                ${sidesHtml}
+              </div>
+              ${thumbHtml}
+            </div>
           </div>
         `;
           }).join('');
@@ -455,7 +752,7 @@
               ${parsed.kcal ? `<span class="n-meta">${escapeHtml(parsed.kcal)}</span>` : ''}
               ${isToday ? '<span class="today-badge">TODAY</span>' : (isNextLunch ? '<span class="today-badge">다음 식단</span>' : '')}
             </h1>
-            <h2 class="n-when">${y}년 ${pad2(m)}월 ${pad2(d)}일 (${dowLabel})</h2>
+            <h2 class="n-when">${dateDisplay}</h2>
           </div>
           <div class="course-grid ${isMulti ? 'multi' : ''}">
             ${coursesHtml}
@@ -480,6 +777,7 @@
         const now = new Date();
         const $box = document.getElementById('box');
         try {
+          await loadImageManifest();
           const menuList = await fetchLunchList(now.getFullYear(), now.getMonth() + 1);
           renderLunches(menuList);
         } catch (err) {
@@ -494,6 +792,7 @@
         }
       }
 
+      bindModalEvents();
       init();
     })();
   </script>
