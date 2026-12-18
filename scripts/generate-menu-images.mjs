@@ -207,10 +207,12 @@ function buildFallbackPrompt(task) {
   const main = formatDishNameForPrompt(task.mainDish);
   const sides = task.sideDishes.map(formatDishNameForPrompt).filter(Boolean).join(', ');
   return [
-    `Overhead top-down food photography of one complete Korean cafeteria lunch tray set on a warm wooden table`,
-    `featuring the main dish (${main}) in the large section`,
-    sides ? `combined neatly in the tray compartments and small bowls with every side dish, rice, soup, and drink (${sides})` : 'served in a compartmentalized meal tray',
-    'natural soft daylight, realistic appetizing textures, high detail, strictly no text, no letters, no labels, no watermark.'
+    'Overhead top-down food photograph of one complete Korean cafeteria stainless-steel rectangular 5-compartment meal tray set on a warm wooden table',
+    `featuring the main dish (${main}) in the large compartment`,
+    sides
+      ? `combined neatly in the remaining tray compartments, soup bowl, and cup with every sub-menu (${sides})`
+      : 'served in a compartmentalized meal tray',
+    'natural soft daylight, realistic appetizing food photography, strictly no text, no letters, no labels, no watermark.'
   ].join(', ');
 }
 
@@ -258,14 +260,19 @@ async function callCloudflareTextModel(provider, modelId, prompt) {
         },
         { role: 'user', content: prompt }
       ],
-      max_tokens: 160
+      max_tokens: 240
     })
   });
-  if (!res.ok) return null;
   const json = await res.json().catch(() => null);
-  const raw = json && json.result && typeof json.result.response === 'string'
-    ? json.result.response
-    : '';
+  if (!res.ok) {
+    console.warn(`  [번역 경고] ${modelId} HTTP ${res.status}`);
+    return null;
+  }
+  const raw = (
+    (json && json.result && typeof json.result.response === 'string' && json.result.response) ||
+    (json && json.result && Array.isArray(json.result.choices) && json.result.choices[0] && json.result.choices[0].message && json.result.choices[0].message.content) ||
+    ''
+  );
   // 혹시라도 한글/인용부호가 섞이면 제거해 이미지 내 깨진 글자 렌더링 방지
   const cleaned = raw
     .replace(/[\u3131-\u318E\uAC00-\uD7A3]+/g, '')
@@ -279,13 +286,13 @@ async function translateDishToEnglishCf(provider, task) {
   const main = formatDishNameForPrompt(task.mainDish);
   const sidesList = task.sideDishes.map(formatDishNameForPrompt).filter(Boolean);
   const prompt = [
-    'Describe ONE overhead top-down photograph of a complete Korean cafeteria lunch tray set combining the main dish AND every single sub-menu listed below.',
+    'Describe ONE overhead top-down photograph of a complete Korean cafeteria lunch set combining the main dish AND every single sub-menu together on one rectangular compartmentalized stainless-steel Korean meal tray (plus a separate soup bowl and drink cup/bottle beside the tray).',
     'Rules:',
-    '1. Accurately translate EVERY dish (main dish, rice, soup, all side dishes, kimchi, salad, and drink/yogurt) into specific visual food appearances.',
-    '2. Arrange them cohesively on one neat Korean stainless-steel/ceramic compartmentalized meal tray (plus soup bowl and beverage cup/bottle beside it) on a wooden cafeteria table.',
-    '3. Write ONE descriptive English paragraph of 65-90 words. Do NOT write menu titles, labels, captions, or any Korean words.',
+    '1. Do NOT focus only on the main dish — explicitly describe the food inside EVERY compartment: main dish compartment, rice compartment, soup bowl, 3-4 small side dish/kimchi/salad compartments, and the drink/fruit.',
+    '2. Translate Korean food names accurately into visual ingredients and textures.',
+    '3. Write ONE concise English visual description (70-95 words). NEVER include Korean words, titles, labels, captions, or quotation marks.',
     `Main dish: ${main}`,
-    sidesList.length > 0 ? `All sub-menus: ${sidesList.join(' | ')}` : ''
+    sidesList.length > 0 ? `Sub-menus to combine in the same tray: ${sidesList.join(' | ')}` : ''
   ].filter(Boolean).join('\n');
 
   try {
@@ -293,8 +300,11 @@ async function translateDishToEnglishCf(provider, task) {
     if (!text && CF_TEXT_MODEL !== CF_TEXT_FALLBACK_MODEL) {
       text = await callCloudflareTextModel(provider, CF_TEXT_FALLBACK_MODEL, prompt);
     }
+    if (text) {
+      console.log(`  [조합 프롬프트] ${text.slice(0, 110)}...`);
+    }
     return text
-      ? `${text}, realistic overhead Korean cafeteria food photography, natural soft lighting, appetizing colors, strictly no text, no letters, no labels, no watermark`
+      ? `${text}, realistic overhead Korean cafeteria meal tray photography, natural soft daylight, appetizing colors, strictly no text, no letters, no labels, no watermark`
       : null;
   } catch {
     return null;
@@ -536,7 +546,7 @@ async function main() {
 
   if (opts.dryRun) {
     for (const t of limitedTasks) {
-      console.log(`  [DRY-RUN] ${t.ymd} #${t.courseIdx} (${t.courseLabel || '단일'}) -> ${t.mainDish}`);
+      console.log(`  [DRY-RUN] ${t.ymd} #${t.courseIdx} (${t.courseLabel || '단일'}) -> ${t.mainDish} + [${t.sideDishes.join(', ')}]`);
     }
     return;
   }
@@ -563,7 +573,7 @@ async function main() {
       const idx = cursor++;
       const task = limitedTasks[idx];
       try {
-        console.log(`[${idx + 1}/${limitedTasks.length}] 생성 중: ${task.ymd} (${task.mainDish})`);
+        console.log(`[${idx + 1}/${limitedTasks.length}] 생성 중: ${task.ymd} (${task.mainDish}${task.sideDishes.length ? ` + 서브 ${task.sideDishes.length}종` : ''})`);
         const { ext, buffer } = await generateImage(provider, task);
         const relPath = `images/${task.ymd}_${task.courseIdx}.${ext}`;
         const absPath = path.join(ROOT_DIR, relPath);

@@ -729,8 +729,8 @@
 
             const imgSrc = menuImageMap.get(cacheKey);
             const thumbHtml = imgSrc
-              ? `<button type="button" class="course-thumb-btn" data-cache-key="${escapeHtml(cacheKey)}" title="${escapeHtml(mainDish)} 그림 크게 보기">
-                   <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(mainDish)}" loading="lazy">
+              ? `<button type="button" class="course-thumb-btn" data-cache-key="${escapeHtml(cacheKey)}" title="${escapeHtml(mainDish)} 및 서브메뉴 조합 그림 크게 보기">
+                   <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(mainDish)} 식단 조합" loading="lazy">
                  </button>`
               : '';
             const labelRow = (course.label || (!parsed.kcal && course.kcal))
