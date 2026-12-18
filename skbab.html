@@ -273,17 +273,34 @@
     }
 
     .course-thumb-btn {
-      width: 76px;
-      height: 76px;
+      width: 86px;
+      height: 86px;
       flex-shrink: 0;
       padding: 0;
       border-radius: 14px;
       border: 1px solid rgba(0, 0, 0, 0.08);
       background: #ffffff;
       display: block;
+      position: relative;
       cursor: pointer;
       overflow: hidden;
       transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .course-thumb-btn::after {
+      content: "🔍";
+      position: absolute;
+      right: 5px;
+      bottom: 5px;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.55);
+      color: #ffffff;
+      font-size: 10px;
+      line-height: 20px;
+      text-align: center;
+      pointer-events: none;
     }
 
     .course-thumb-btn:hover {

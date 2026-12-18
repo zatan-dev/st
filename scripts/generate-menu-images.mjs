@@ -12,12 +12,14 @@ const MANIFEST_JS_PATH = path.join(IMAGES_DIR, 'manifest.js');
 const COMPANY_ID = 'no2';
 const SK_API_BASE = 'https://massmail.sk.com/menu/DietRest/Diet/meal/list';
 
-const CF_TEXT_MODEL = process.env.CLOUDFLARE_TEXT_MODEL || '@cf/meta/llama-3.1-8b-instruct';
+const CF_TEXT_MODEL = process.env.CLOUDFLARE_TEXT_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+const CF_TEXT_FALLBACK_MODEL = '@cf/meta/llama-3.1-8b-instruct';
 const CF_IMAGE_MODEL = process.env.CLOUDFLARE_IMAGE_MODEL || '@cf/black-forest-labs/flux-1-schnell';
 const POLLINATIONS_MODEL = process.env.POLLINATIONS_MODEL || 'flux';
 const OPENAI_ENDPOINT = process.env.OPENAI_IMAGE_ENDPOINT || 'https://api.openai.com/v1/images/generations';
 const OPENAI_MODEL = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.6-flare';
 const OPENAI_QUALITY = process.env.OPENAI_IMAGE_QUALITY || 'low';
+const PROMPT_VERSION = 2;
 
 function pad2(n) {
   return String(n).padStart(2, '0');
@@ -134,35 +136,54 @@ async function fetchLunchList(year, month) {
 
 function loadManifest() {
   if (!fs.existsSync(MANIFEST_JSON_PATH)) {
-    return { updatedAt: null, items: {} };
+    return { promptVersion: PROMPT_VERSION, updatedAt: null, items: {}, versions: {} };
   }
   try {
     const parsed = JSON.parse(fs.readFileSync(MANIFEST_JSON_PATH, 'utf8'));
     const items = parsed && parsed.items && typeof parsed.items === 'object' ? parsed.items : {};
+    const versions = parsed && parsed.versions && typeof parsed.versions === 'object' ? parsed.versions : {};
     const validItems = {};
+    const validVersions = {};
     for (const [k, relPath] of Object.entries(items)) {
       if (typeof relPath === 'string' && fs.existsSync(path.join(ROOT_DIR, relPath))) {
         validItems[k] = relPath;
+        validVersions[k] = Number(versions[k]) || Number(parsed.promptVersion) || 1;
       }
     }
-    return { updatedAt: parsed.updatedAt || null, items: validItems };
+    return {
+      promptVersion: Number(parsed.promptVersion) || 1,
+      updatedAt: parsed.updatedAt || null,
+      items: validItems,
+      versions: validVersions
+    };
   } catch {
-    return { updatedAt: null, items: {} };
+    return { promptVersion: PROMPT_VERSION, updatedAt: null, items: {}, versions: {} };
   }
 }
 
 function saveManifest(manifest) {
   fs.mkdirSync(IMAGES_DIR, { recursive: true });
   const sortedItems = {};
+  const sortedVersions = {};
   for (const k of Object.keys(manifest.items).sort()) {
     sortedItems[k] = manifest.items[k];
+    if (manifest.versions && manifest.versions[k]) {
+      sortedVersions[k] = manifest.versions[k];
+    }
   }
-  const out = {
-    updatedAt: new Date().toISOString(),
+  const nowIso = new Date().toISOString();
+  const fullOut = {
+    promptVersion: PROMPT_VERSION,
+    updatedAt: nowIso,
+    items: sortedItems,
+    versions: sortedVersions
+  };
+  const webOut = {
+    updatedAt: nowIso,
     items: sortedItems
   };
-  fs.writeFileSync(MANIFEST_JSON_PATH, JSON.stringify(out, null, 2) + '\n', 'utf8');
-  fs.writeFileSync(MANIFEST_JS_PATH, `window.__SKBAB_MANIFEST__ = ${JSON.stringify(out)};\n`, 'utf8');
+  fs.writeFileSync(MANIFEST_JSON_PATH, JSON.stringify(fullOut, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(MANIFEST_JS_PATH, `window.__SKBAB_MANIFEST__ = ${JSON.stringify(webOut)};\n`, 'utf8');
 }
 
 function detectExtFromBase64(b64) {
@@ -178,13 +199,18 @@ function detectExtFromContentType(ct) {
   return 'jpg';
 }
 
+function formatDishNameForPrompt(name) {
+  return String(name || '').replace(/\*/g, ' with ').replace(/\s+/g, ' ').trim();
+}
+
 function buildFallbackPrompt(task) {
-  const sides = task.sideDishes.slice(0, 4).join(', ');
-  const courseHint = task.courseLabel ? ` (${task.courseLabel})` : '';
+  const main = formatDishNameForPrompt(task.mainDish);
+  const sides = task.sideDishes.map(formatDishNameForPrompt).filter(Boolean).join(', ');
   return [
-    `Appetizing top-down food illustration of Korean cafeteria lunch dish "${task.mainDish}"${courseHint}`,
-    sides ? `served neatly on a clean meal tray with side dishes (${sides})` : 'served neatly on a clean meal tray',
-    'warm pastel studio lighting, vibrant appetizing colors, cozy editorial food illustration style, no text, no letters, no watermark.'
+    `Overhead top-down food photography of one complete Korean cafeteria lunch tray set on a warm wooden table`,
+    `featuring the main dish (${main}) in the large section`,
+    sides ? `combined neatly in the tray compartments and small bowls with every side dish, rice, soup, and drink (${sides})` : 'served in a compartmentalized meal tray',
+    'natural soft daylight, realistic appetizing textures, high detail, strictly no text, no letters, no labels, no watermark.'
   ].join(', ');
 }
 
@@ -216,32 +242,60 @@ function resolveProvider() {
 }
 
 /* ----- 1. Cloudflare Workers AI (무료 · 10,000 Neurons/일) ----- */
+async function callCloudflareTextModel(provider, modelId, prompt) {
+  const url = `https://api.cloudflare.com/client/v4/accounts/${provider.cfAccount}/ai/run/${modelId}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${provider.cfToken}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      messages: [
+        {
+          role: 'system',
+          content: 'You convert Korean cafeteria lunch menus into vivid, accurate English visual prompts for an image generator. Output ONLY plain English visual description, never Korean characters, quotes, or labels.'
+        },
+        { role: 'user', content: prompt }
+      ],
+      max_tokens: 160
+    })
+  });
+  if (!res.ok) return null;
+  const json = await res.json().catch(() => null);
+  const raw = json && json.result && typeof json.result.response === 'string'
+    ? json.result.response
+    : '';
+  // 혹시라도 한글/인용부호가 섞이면 제거해 이미지 내 깨진 글자 렌더링 방지
+  const cleaned = raw
+    .replace(/[\u3131-\u318E\uAC00-\uD7A3]+/g, '')
+    .replace(/["`]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned || null;
+}
+
 async function translateDishToEnglishCf(provider, task) {
-  const url = `https://api.cloudflare.com/client/v4/accounts/${provider.cfAccount}/ai/run/${CF_TEXT_MODEL}`;
-  const sides = task.sideDishes.slice(0, 4).join(', ');
+  const main = formatDishNameForPrompt(task.mainDish);
+  const sidesList = task.sideDishes.map(formatDishNameForPrompt).filter(Boolean);
   const prompt = [
-    'Describe this Korean cafeteria lunch in one concise English visual sentence for an image generator.',
-    'Translate Korean dish names accurately into visual food ingredients and plating (e.g. pork cutlet, spicy pork stir-fry, kimchi, soup).',
-    'Reply ONLY with the English visual prompt, under 45 words, no quotes.',
-    `Main dish: ${task.mainDish}`,
-    sides ? `Side dishes: ${sides}` : ''
+    'Describe ONE overhead top-down photograph of a complete Korean cafeteria lunch tray set combining the main dish AND every single sub-menu listed below.',
+    'Rules:',
+    '1. Accurately translate EVERY dish (main dish, rice, soup, all side dishes, kimchi, salad, and drink/yogurt) into specific visual food appearances.',
+    '2. Arrange them cohesively on one neat Korean stainless-steel/ceramic compartmentalized meal tray (plus soup bowl and beverage cup/bottle beside it) on a wooden cafeteria table.',
+    '3. Write ONE descriptive English paragraph of 65-90 words. Do NOT write menu titles, labels, captions, or any Korean words.',
+    `Main dish: ${main}`,
+    sidesList.length > 0 ? `All sub-menus: ${sidesList.join(' | ')}` : ''
   ].filter(Boolean).join('\n');
 
   try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${provider.cfToken}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ prompt })
-    });
-    if (!res.ok) return null;
-    const json = await res.json();
-    const text = json && json.result && typeof json.result.response === 'string'
-      ? json.result.response.trim()
-      : '';
-    return text ? `${text}, warm pastel food illustration, overhead tray view, no text, no watermark` : null;
+    let text = await callCloudflareTextModel(provider, CF_TEXT_MODEL, prompt);
+    if (!text && CF_TEXT_MODEL !== CF_TEXT_FALLBACK_MODEL) {
+      text = await callCloudflareTextModel(provider, CF_TEXT_FALLBACK_MODEL, prompt);
+    }
+    return text
+      ? `${text}, realistic overhead Korean cafeteria food photography, natural soft lighting, appetizing colors, strictly no text, no letters, no labels, no watermark`
+      : null;
   } catch {
     return null;
   }
@@ -458,8 +512,10 @@ async function main() {
       const cacheKey = `${ymd}::${courseIdx}::${mainDish}`;
       const existingRel = manifest.items[cacheKey];
       const existingExists = existingRel && fs.existsSync(path.join(ROOT_DIR, existingRel));
+      const existingVersion = (manifest.versions && manifest.versions[cacheKey]) || 1;
+      const isUpToDate = existingExists && existingVersion >= PROMPT_VERSION;
 
-      if (!opts.force && existingExists) {
+      if (!opts.force && isUpToDate) {
         skipped++;
         return;
       }
@@ -513,6 +569,8 @@ async function main() {
         const absPath = path.join(ROOT_DIR, relPath);
         fs.writeFileSync(absPath, buffer);
         manifest.items[task.cacheKey] = relPath;
+        if (!manifest.versions) manifest.versions = {};
+        manifest.versions[task.cacheKey] = PROMPT_VERSION;
         saveManifest(manifest);
         done++;
       } catch (err) {
